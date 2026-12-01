@@ -73,6 +73,9 @@ src/main/kotlin/com/passly
   - Structural changes, such as reordering the menu or adding tables, take a pessimistic lock on the venue.
   - Database constraints back up the domain rules, for example a case-insensitive unique index on table labels.
 - **Transactional outbox.** A menu change and its event are written in one transaction. A relay publishes the events to Kafka, or in-process when Kafka is turned off, so an event is never lost or sent for a change that was rolled back.
+  - Delivery is at least once. The relay locks pending events with `FOR UPDATE SKIP LOCKED`, sends them in order and marks them published in the same transaction, so two relays never send the same event at once. If the relay stops after Kafka acknowledged a message but before the commit, that event is sent again.
+  - Duplicates are handled on both sides. The Kafka producer is idempotent (`enable.idempotence`, `acks=all`), so a retried send is written once and in order. Every event carries a unique `eventId`, and consumers skip ids they have already handled, so each event is processed once.
+  - Events are keyed by venue, so all changes of one venue stay in order in one partition.
 - **Read models.** The waiter menu is built with plain SQL in one repeatable-read transaction instead of loading JPA aggregates.
 - **Refresh token rotation with reuse detection.** Each refresh replaces the token. Presenting an already used token revokes the whole session family. Only SHA-256 hashes of tokens are stored.
 - **Roles live in the database, not in the JWT.** A dismissed manager loses access immediately instead of when the token expires.
