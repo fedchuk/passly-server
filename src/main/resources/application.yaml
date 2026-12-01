@@ -14,6 +14,12 @@ spring:
     locale-resolver: fixed
   kafka:
     bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      # Idempotent producer: a send retried after a network error is written once and in order.
+      acks: all
+      properties:
+        "[enable.idempotence]": true
+        "[max.in.flight.requests.per.connection]": 5
 
 passly:
   auth:
