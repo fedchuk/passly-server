@@ -1,4 +1,5 @@
 passly.fedchuk.dev {
-	encode zstd gzip
+	@compressible not path */events
+	encode @compressible zstd gzip
 	reverse_proxy passly-app:8080
 }
